@@ -1,0 +1,53 @@
+name: Test Scoop
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ScoopInstaller/Install
+          ref: e983215f03f87e63e341337fe106fb5fc9c35bd1
+          path: installer
+          persist-credentials: false
+      - name: Set up Scoop
+        run: |
+          & .\installer\install.ps1
+          "$HOME\scoop\shims" >> $env:GITHUB_PATH
+      - name: Test the bucket and the installed command
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $manifest = Get-Content bucket/tonka.json -Raw | ConvertFrom-Json
+          scoop bucket add udyat $env:GITHUB_WORKSPACE
+          scoop install udyat/tonka
+          $prefix = scoop prefix tonka
+          $binary = [System.IO.File]::ReadAllBytes("$prefix\tonka.exe")
+          $header = [BitConverter]::ToInt32($binary, 60)
+          $machine = [BitConverter]::ToUInt16($binary, $header + 4)
+          $expected = if ($env:RUNNER_ARCH -eq 'ARM64') { 0xaa64 } else { 0x8664 }
+          if ($machine -ne $expected) { throw 'Wrong architecture' }
+          if ((tonka -V) -ne "tonka $($manifest.version)") { throw 'Wrong version' }
+          git init -q example
+          Set-Location example
+          tonka init
+          $id = tonka new 'Test Scoop' --area ci
+          tonka show $id
+          scoop uninstall tonka
+          if (Get-Command tonka -ErrorAction SilentlyContinue) { throw 'Shim still installed' }
+          if (!(Test-Path "TONKA\$id")) { throw 'Missing task after uninstall' }

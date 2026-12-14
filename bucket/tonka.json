@@ -1,0 +1,35 @@
+{
+    "version": "0.1.0-rc.1",
+    "description": "Track work with TODOs and Git.",
+    "homepage": "https://tonka.udyat.dev/",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/nilparra-dev/tonka/releases/download/v0.1.0-rc.1/tonka-0.1.0-rc.1-x86_64-pc-windows-msvc.zip",
+            "hash": "be083b3d352f705e4bd1db1587b7173e9692929863e23bba130cc26e07fe67ab"
+        },
+        "arm64": {
+            "url": "https://github.com/nilparra-dev/tonka/releases/download/v0.1.0-rc.1/tonka-0.1.0-rc.1-aarch64-pc-windows-msvc.zip",
+            "hash": "f4ee4644f6653664218855d5337a462a4f1e08e6075473d91a4989a6cddde2a8"
+        }
+    },
+    "bin": "tonka.exe",
+    "checkver": {
+        "url": "https://api.github.com/repos/nilparra-dev/tonka/releases?per_page=1",
+        "jsonpath": "$[0].tag_name",
+        "regex": "^v(\\d+\\.\\d+\\.\\d+(?:-rc\\.\\d+)?)$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/nilparra-dev/tonka/releases/download/v$version/tonka-$version-x86_64-pc-windows-msvc.zip"
+            },
+            "arm64": {
+                "url": "https://github.com/nilparra-dev/tonka/releases/download/v$version/tonka-$version-aarch64-pc-windows-msvc.zip"
+            }
+        },
+        "hash": {
+            "url": "$url.sha256"
+        }
+    }
+}
