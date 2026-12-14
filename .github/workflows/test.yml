@@ -34,8 +34,14 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $manifest = Get-Content bucket/tonka.json -Raw | ConvertFrom-Json
-          scoop bucket add udyat $env:GITHUB_WORKSPACE
-          scoop install udyat/tonka
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+            scoop install .\bucket\tonka.json
+          } else {
+            scoop bucket add udyat https://github.com/nilparra-dev/scoop-bucket
+            if ($LASTEXITCODE) { throw 'Bucket registration failed' }
+            scoop install udyat/tonka
+          }
+          if ($LASTEXITCODE) { throw 'Scoop installation failed' }
           $prefix = scoop prefix tonka
           $binary = [System.IO.File]::ReadAllBytes("$prefix\tonka.exe")
           $header = [BitConverter]::ToInt32($binary, 60)
